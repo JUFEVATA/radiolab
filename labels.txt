@@ -1,0 +1,4 @@
+0 COVID-19
+1 Saludable
+2 Neumonía viral
+3 Neumonía bacteriana
