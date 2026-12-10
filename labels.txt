@@ -1,4 +1,4 @@
 0 COVID-19
-1 Saludable
-2 Neumonía viral
-3 Neumonía bacteriana
+1 Pneumo Bacte...
+2 Pneumo Viral
+3 Sano
