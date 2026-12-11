@@ -1,0 +1,31 @@
+[server]
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#2F5D8A"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F3F5"
+textColor = "#1E2A35"
+borderColor = "#D5DCE2"
+linkColor = "#2F5D8A"
+font = "Atkinson Hyperlegible, sans-serif"
+headingFont = "Atkinson Hyperlegible, sans-serif"
+baseFontSize = 16
+baseRadius = "small"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#EEF2F5"
+
+# Atkinson Hyperlegible (Braille Institute, licencia SIL OFL) va dentro del repositorio,
+# así la app no depende de servicios externos de fuentes.
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible"
+url = "app/static/atkinson-hyperlegible-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible"
+url = "app/static/atkinson-hyperlegible-latin-700-normal.woff2"
+weight = 700
