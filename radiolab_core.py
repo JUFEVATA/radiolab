@@ -1,0 +1,134 @@
+"""
+radiolab_core.py · Lógica compartida de RadioLab IA (sin interfaz)
+------------------------------------------------------------------
+Contrato de inferencia (el mismo del notebook de la clase 8):
+  entrada        → una imagen (PNG, JPG, JPEG, BMP o WEBP)
+  procesamiento  → RGB · recorte centrado a 224×224 (ImageOps.fit, LANCZOS) · píxeles a [-1, 1]
+  modelo         → Keras 2 .h5 exportado por Teachable Machine o reentrenado en Colab (se abre con tf_keras)
+  salida         → clase, confianza, probabilidades de las 4 clases y versión usada
+
+Prototipo educativo: NO es un dispositivo médico ni un diagnóstico.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import time
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+
+TAM = (224, 224)
+EXTENSIONES = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
+MINIMO_PX = 64
+AVISO = "Prototipo educativo. No es un diagnóstico médico."
+
+# Palabras clave para limpiar nombres recortados por Teachable Machine ("Pneumo Bacte...")
+CLAVES = {"covid": "COVID-19", "bact": "Neumonía bacteriana", "viral": "Neumonía viral",
+          "sano": "Sano", "salud": "Sano", "healthy": "Sano", "normal": "Sano"}
+
+
+def sin_tildes(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
+
+
+def nombre_limpio(texto: str) -> str:
+    t = sin_tildes(texto).lower()
+    for clave, nombre in CLAVES.items():
+        if clave in t:
+            return nombre
+    return texto
+
+
+def leer_etiquetas(texto: str, limpiar: bool = True) -> list[str]:
+    """'0 COVID-19' → 'COVID-19'. Respeta el orden de las salidas del modelo."""
+    etiquetas = []
+    for linea in texto.splitlines():
+        linea = linea.strip()
+        if not linea:
+            continue
+        partes = linea.split(" ", 1)
+        e = partes[1].strip() if len(partes) == 2 and partes[0].isdigit() else linea
+        etiquetas.append(nombre_limpio(e) if limpiar else e)
+    return etiquetas
+
+
+def cargar_modelo(ruta_h5: str):
+    """Abre un .h5 de Keras 2. Con TensorFlow ≥ 2.16 se necesita el paquete tf-keras."""
+    try:
+        import tf_keras
+        return tf_keras.models.load_model(ruta_h5, compile=False)
+    except ImportError:
+        pass
+    import tensorflow as tf
+
+    class DepthwiseConv2DCompat(tf.keras.layers.DepthwiseConv2D):
+        def __init__(self, *args, groups=None, **kwargs):  # noqa: ARG002
+            super().__init__(*args, **kwargs)
+
+    return tf.keras.models.load_model(ruta_h5, compile=False,
+                                      custom_objects={"DepthwiseConv2D": DepthwiseConv2DCompat})
+
+
+def preparar(imagen: Image.Image) -> np.ndarray:
+    imagen = imagen.convert("RGB")
+    imagen = ImageOps.fit(imagen, TAM, Image.Resampling.LANCZOS)
+    return (np.asarray(imagen, dtype=np.float32) / 127.5) - 1.0
+
+
+def abrir_imagen(entrada) -> Image.Image:
+    if isinstance(entrada, Image.Image):
+        return entrada
+    if isinstance(entrada, (bytes, bytearray)):
+        return Image.open(io.BytesIO(entrada))
+    return Image.open(entrada)
+
+
+def inferir(modelo, etiquetas: list[str], entrada, version: str) -> dict:
+    """Función de inferencia reutilizable: devuelve el resultado según el contrato."""
+    imagen = abrir_imagen(entrada)
+    if min(imagen.size) < MINIMO_PX:
+        raise ValueError(f"La imagen es demasiado pequeña (mínimo {MINIMO_PX} px por lado).")
+    t0 = time.perf_counter()
+    probs = modelo.predict(preparar(imagen)[np.newaxis], verbose=0)[0]
+    k = int(np.argmax(probs))
+    return {"clase": etiquetas[k], "confianza": float(probs[k]),
+            "probabilidades": {e: float(p) for e, p in zip(etiquetas, probs)},
+            "version": version, "tiempo_ms": round((time.perf_counter() - t0) * 1000, 1), "aviso": AVISO}
+
+
+def predecir_lote(modelo, imagenes: list) -> np.ndarray:
+    return modelo.predict(np.stack([preparar(abrir_imagen(i)) for i in imagenes]), verbose=0)
+
+
+# --------------------------------------------------------------------- registro de versiones
+def descubrir_versiones(raiz: str | os.PathLike = ".") -> dict:
+    """Lee models/registro.json (creado en el notebook). Si no existe, busca carpetas models/v*/
+    y, como último recurso, el keras_model.h5 de la raíz (estructura de la clase 7)."""
+    raiz = Path(raiz)
+    carpeta = raiz / "models"
+    registro = {"recomendada": None, "versiones": {}, "prueba": None}
+    archivo = carpeta / "registro.json"
+    if archivo.exists():
+        datos = json.loads(archivo.read_text(encoding="utf-8"))
+        registro["recomendada"] = datos.get("recomendada")
+        registro["prueba"] = datos.get("prueba")
+        for v in datos.get("versiones", []):
+            ruta = carpeta / v["version"]
+            if (ruta / "keras_model.h5").exists():
+                registro["versiones"][v["version"]] = {**v, "ruta": str(ruta)}
+    if carpeta.exists():
+        for ruta in sorted(p for p in carpeta.iterdir() if p.is_dir()):
+            if ruta.name not in registro["versiones"] and (ruta / "keras_model.h5").exists():
+                meta = ruta / "metadata.json"
+                info = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
+                registro["versiones"][ruta.name] = {"version": ruta.name, **info, "ruta": str(ruta)}
+    if not registro["versiones"] and (raiz / "keras_model.h5").exists():
+        registro["versiones"]["v1"] = {"version": "v1", "descripcion": "Modelo de Teachable Machine", "ruta": str(raiz)}
+    if registro["recomendada"] not in registro["versiones"] and registro["versiones"]:
+        registro["recomendada"] = next(iter(registro["versiones"]))
+    return registro
