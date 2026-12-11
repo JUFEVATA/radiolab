@@ -132,3 +132,24 @@ def descubrir_versiones(raiz: str | os.PathLike = ".") -> dict:
     if registro["recomendada"] not in registro["versiones"] and registro["versiones"]:
         registro["recomendada"] = next(iter(registro["versiones"]))
     return registro
+
+
+# --------------------------------------------------------------------- métricas
+def metricas(reales, predichas, n_clases: int) -> dict:
+    """Matriz de confusión y métricas por clase. Las clases sin ejemplos no cuentan en los promedios."""
+    reales, predichas = np.asarray(reales), np.asarray(predichas)
+    matriz = np.zeros((n_clases, n_clases), dtype=int)
+    for a, b in zip(reales, predichas):
+        matriz[a, b] += 1
+    aciertos = np.diag(matriz).astype(float)
+    predichos, reales_n = matriz.sum(axis=0), matriz.sum(axis=1)
+    precision = np.divide(aciertos, predichos, out=np.zeros(n_clases), where=predichos > 0)
+    recall = np.divide(aciertos, reales_n, out=np.zeros(n_clases), where=reales_n > 0)
+    suma = precision + recall
+    f1 = np.divide(2 * precision * recall, suma, out=np.zeros(n_clases), where=suma > 0)
+    presentes = reales_n > 0
+    return {"matriz": matriz, "precision": precision, "recall": recall, "f1": f1, "n": reales_n,
+            "exactitud": float((reales == predichas).mean()) if len(reales) else 0.0,
+            "precision_macro": float(precision[presentes].mean()),
+            "recall_macro": float(recall[presentes].mean()),
+            "f1_macro": float(f1[presentes].mean())}
