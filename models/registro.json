@@ -1,0 +1,292 @@
+{
+  "proyecto": "radiolab-mlops-clase8",
+  "generado": "2026-12-11T18:14:49",
+  "recomendada": "v1",
+  "clases": [
+    "COVID-19",
+    "Neumonía bacteriana",
+    "Neumonía viral",
+    "Sano"
+  ],
+  "huella_datos": "7fa92e5b545479af",
+  "prueba": {
+    "n": 40,
+    "contaminadas": 10
+  },
+  "versiones": [
+    {
+      "version": "v1",
+      "padre": null,
+      "fecha": "2026-12-11T18:10:29",
+      "descripcion": "Modelo original de Teachable Machine",
+      "hiperparametros": {
+        "origen": "Teachable Machine",
+        "epocas": "desconocido",
+        "tamano_lote": "desconocido",
+        "tasa_aprendizaje": "desconocido",
+        "capas_entrenables": "cabeza (en Teachable Machine)"
+      },
+      "parametros_entrenables": null,
+      "tiempo_entrenamiento_s": 0.0,
+      "metricas": {
+        "prueba": {
+          "accuracy": 0.75,
+          "precision_macro": 0.7573051948051948,
+          "recall_macro": 0.75,
+          "f1_macro": 0.7232142857142857,
+          "n": 40
+        },
+        "prueba_limpia": {
+          "accuracy": 0.6666666666666666,
+          "precision_macro": 0.7067099567099567,
+          "recall_macro": 0.6666666666666666,
+          "f1_macro": 0.6468253968253969,
+          "n": 30
+        },
+        "validacion": {
+          "accuracy": 0.9626168224299065,
+          "precision_macro": 0.9632936507936508,
+          "recall_macro": 0.9635989010989012,
+          "f1_macro": 0.9632841215388386,
+          "n": 107
+        }
+      },
+      "por_clase": {
+        "COVID-19": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1": 0.9523809523809523,
+          "n": 10
+        },
+        "Neumonía bacteriana": {
+          "precision": 0.7272727272727273,
+          "recall": 0.8,
+          "f1": 0.7619047619047619,
+          "n": 10
+        },
+        "Neumonía viral": {
+          "precision": 0.75,
+          "recall": 0.3,
+          "f1": 0.42857142857142855,
+          "n": 10
+        },
+        "Sano": {
+          "precision": 0.6428571428571429,
+          "recall": 0.9,
+          "f1": 0.75,
+          "n": 10
+        }
+      },
+      "matriz_prueba": [
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          0,
+          1,
+          0,
+          9
+        ]
+      ]
+    },
+    {
+      "version": "v2",
+      "padre": "v1",
+      "fecha": "2026-12-11T18:13:08",
+      "descripcion": "Cabeza reentrenada en Colab (base congelada)",
+      "hiperparametros": {
+        "tasa_aprendizaje": 0.0001,
+        "epocas_max": 30,
+        "tamano_lote": 32,
+        "paciencia": 4,
+        "capas_base_entrenables": 0,
+        "parte_de": "v1",
+        "epocas_reales": 10
+      },
+      "parametros_entrenables": 128500,
+      "tiempo_entrenamiento_s": 145.8,
+      "metricas": {
+        "prueba": {
+          "accuracy": 0.725,
+          "precision_macro": 0.7217032967032967,
+          "recall_macro": 0.7250000000000001,
+          "f1_macro": 0.7165601023017902,
+          "n": 40
+        },
+        "prueba_limpia": {
+          "accuracy": 0.6333333333333333,
+          "precision_macro": 0.6289377289377289,
+          "recall_macro": 0.6333333333333334,
+          "f1_macro": 0.622080136402387,
+          "n": 30
+        },
+        "validacion": {
+          "accuracy": 0.9626168224299065,
+          "precision_macro": 0.9636243386243386,
+          "recall_macro": 0.9635989010989012,
+          "f1_macro": 0.9634464592011762,
+          "n": 107
+        }
+      },
+      "por_clase": {
+        "COVID-19": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 10
+        },
+        "Neumonía bacteriana": {
+          "precision": 0.7,
+          "recall": 0.7,
+          "f1": 0.7,
+          "n": 10
+        },
+        "Neumonía viral": {
+          "precision": 0.5714285714285714,
+          "recall": 0.4,
+          "f1": 0.47058823529411764,
+          "n": 10
+        },
+        "Sano": {
+          "precision": 0.6153846153846154,
+          "recall": 0.8,
+          "f1": 0.6956521739130435,
+          "n": 10
+        }
+      },
+      "matriz_prueba": [
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          4,
+          4
+        ],
+        [
+          0,
+          1,
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "version": "v3",
+      "padre": "v2",
+      "fecha": "2026-12-11T18:14:31",
+      "descripcion": "Fine-tuning parcial: últimas capas de MobileNet",
+      "hiperparametros": {
+        "tasa_aprendizaje": 1e-05,
+        "epocas_max": 20,
+        "tamano_lote": 32,
+        "paciencia": 4,
+        "capas_base_entrenables": 10,
+        "parte_de": "v2",
+        "epocas_reales": 7
+      },
+      "parametros_entrenables": 312516,
+      "tiempo_entrenamiento_s": 68.7,
+      "metricas": {
+        "prueba": {
+          "accuracy": 0.7,
+          "precision_macro": 0.6977813852813853,
+          "recall_macro": 0.7,
+          "f1_macro": 0.6934046345811051,
+          "n": 40
+        },
+        "prueba_limpia": {
+          "accuracy": 0.6,
+          "precision_macro": 0.5970418470418472,
+          "recall_macro": 0.6,
+          "f1_macro": 0.5912061794414735,
+          "n": 30
+        },
+        "validacion": {
+          "accuracy": 0.9813084112149533,
+          "precision_macro": 0.9833333333333334,
+          "recall_macro": 0.981456043956044,
+          "f1_macro": 0.9819318950150594,
+          "n": 107
+        }
+      },
+      "por_clase": {
+        "COVID-19": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 10
+        },
+        "Neumonía bacteriana": {
+          "precision": 0.6363636363636364,
+          "recall": 0.7,
+          "f1": 0.6666666666666666,
+          "n": 10
+        },
+        "Neumonía viral": {
+          "precision": 0.5714285714285714,
+          "recall": 0.4,
+          "f1": 0.47058823529411764,
+          "n": 10
+        },
+        "Sano": {
+          "precision": 0.5833333333333334,
+          "recall": 0.7,
+          "f1": 0.6363636363636364,
+          "n": 10
+        }
+      },
+      "matriz_prueba": [
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          4,
+          4
+        ],
+        [
+          0,
+          2,
+          1,
+          7
+        ]
+      ]
+    }
+  ]
+}

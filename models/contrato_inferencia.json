@@ -1,0 +1,42 @@
+{
+  "entrada": {
+    "tipo": "imagen",
+    "formatos": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".bmp",
+      ".webp"
+    ],
+    "minimo_px": 64,
+    "modo": "cualquiera (se convierte a RGB)"
+  },
+  "procesamiento": {
+    "modo_color": "RGB",
+    "redimension": "ImageOps.fit (recorte centrado)",
+    "tamano": [
+      224,
+      224
+    ],
+    "interpolacion": "LANCZOS",
+    "normalizacion": "x / 127.5 - 1  →  [-1, 1]"
+  },
+  "modelo": {
+    "formato": "Keras 2 .h5 (tf_keras)",
+    "salidas": 4,
+    "activacion_final": "softmax"
+  },
+  "salida": {
+    "clase": "str",
+    "confianza": "float 0-1",
+    "probabilidades": {
+      "COVID-19": "float",
+      "Neumonía bacteriana": "float",
+      "Neumonía viral": "float",
+      "Sano": "float"
+    },
+    "version": "str",
+    "tiempo_ms": "float",
+    "aviso": "str"
+  }
+}

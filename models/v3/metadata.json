@@ -1,0 +1,238 @@
+{
+  "version": "v3",
+  "padre": "v2",
+  "fecha": "2026-12-11T18:14:31",
+  "clases": [
+    "COVID-19",
+    "Neumonía bacteriana",
+    "Neumonía viral",
+    "Sano"
+  ],
+  "etiquetas_originales": [
+    "COVID-19",
+    "Pneumo Bacte...",
+    "Pneumo Viral",
+    "Sano"
+  ],
+  "preprocesamiento": {
+    "modo_color": "RGB",
+    "redimension": "ImageOps.fit (recorte centrado)",
+    "tamano": [
+      224,
+      224
+    ],
+    "interpolacion": "LANCZOS",
+    "normalizacion": "x / 127.5 - 1  →  [-1, 1]"
+  },
+  "entrada": [
+    224,
+    224,
+    3
+  ],
+  "hiperparametros": {
+    "tasa_aprendizaje": 1e-05,
+    "epocas_max": 20,
+    "tamano_lote": 32,
+    "paciencia": 4,
+    "capas_base_entrenables": 10,
+    "parte_de": "v2",
+    "epocas_reales": 7
+  },
+  "parametros_entrenables": 312516,
+  "parametros_congelados": 226192,
+  "tiempo_entrenamiento_s": 68.7,
+  "huella_datos": "7fa92e5b545479af",
+  "semilla": 42,
+  "entorno": {
+    "python": "3.13.18",
+    "tensorflow": "2.21.0",
+    "tf_keras": "2.21.0",
+    "numpy": "2.4.6",
+    "colab": true,
+    "gpu": false
+  },
+  "md5_modelo": "02b04c833f647ade32a34bb15e929043",
+  "metricas": {
+    "prueba": {
+      "accuracy": 0.7,
+      "precision_macro": 0.6977813852813853,
+      "recall_macro": 0.7,
+      "f1_macro": 0.6934046345811051,
+      "por_clase": {
+        "COVID-19": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 10
+        },
+        "Neumonía bacteriana": {
+          "precision": 0.6363636363636364,
+          "recall": 0.7,
+          "f1": 0.6666666666666666,
+          "n": 10
+        },
+        "Neumonía viral": {
+          "precision": 0.5714285714285714,
+          "recall": 0.4,
+          "f1": 0.47058823529411764,
+          "n": 10
+        },
+        "Sano": {
+          "precision": 0.5833333333333334,
+          "recall": 0.7,
+          "f1": 0.6363636363636364,
+          "n": 10
+        }
+      },
+      "matriz": [
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          4,
+          4
+        ],
+        [
+          0,
+          2,
+          1,
+          7
+        ]
+      ],
+      "n": 40,
+      "confianza_media": 0.9250351190567017
+    },
+    "prueba_limpia": {
+      "accuracy": 0.6,
+      "precision_macro": 0.5970418470418472,
+      "recall_macro": 0.6,
+      "f1_macro": 0.5912061794414735,
+      "por_clase": {
+        "COVID-19": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 0
+        },
+        "Neumonía bacteriana": {
+          "precision": 0.6363636363636364,
+          "recall": 0.7,
+          "f1": 0.6666666666666666,
+          "n": 10
+        },
+        "Neumonía viral": {
+          "precision": 0.5714285714285714,
+          "recall": 0.4,
+          "f1": 0.47058823529411764,
+          "n": 10
+        },
+        "Sano": {
+          "precision": 0.5833333333333334,
+          "recall": 0.7,
+          "f1": 0.6363636363636364,
+          "n": 10
+        }
+      },
+      "matriz": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          4,
+          4
+        ],
+        [
+          0,
+          2,
+          1,
+          7
+        ]
+      ],
+      "n": 30,
+      "confianza_media": 0.9000585675239563
+    },
+    "validacion": {
+      "accuracy": 0.9813084112149533,
+      "precision_macro": 0.9833333333333334,
+      "recall_macro": 0.981456043956044,
+      "f1_macro": 0.9819318950150594,
+      "por_clase": {
+        "COVID-19": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 25
+        },
+        "Neumonía bacteriana": {
+          "precision": 1.0,
+          "recall": 0.9615384615384616,
+          "f1": 0.9803921568627451,
+          "n": 26
+        },
+        "Neumonía viral": {
+          "precision": 0.9333333333333333,
+          "recall": 1.0,
+          "f1": 0.9655172413793104,
+          "n": 28
+        },
+        "Sano": {
+          "precision": 1.0,
+          "recall": 0.9642857142857143,
+          "f1": 0.9818181818181818,
+          "n": 28
+        }
+      },
+      "matriz": [
+        [
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          28,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          27
+        ]
+      ],
+      "n": 107,
+      "confianza_media": 0.9772080779075623
+    }
+  },
+  "advertencia": "Prototipo educativo. No es un dispositivo médico ni un diagnóstico."
+}

@@ -1,0 +1,4 @@
+0 COVID-19
+1 Neumonía bacteriana
+2 Neumonía viral
+3 Sano
