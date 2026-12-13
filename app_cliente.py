@@ -41,6 +41,8 @@ st.markdown(f"""
     border-bottom: 4px solid {LAPIZ}; display: inline-block; padding-bottom: .1rem;}}
 [data-testid="stMarkdownContainer"] p.lectura-dato {{margin: 0 0 .2rem 0;}}
 [data-testid="stMarkdownContainer"] p.duda {{color: {LADRILLO}; font-weight: 700;}}
+[data-testid="stMarkdownContainer"] p.url-api {{font-family: ui-monospace, Menlo, monospace; font-size: .85rem; word-break: break-all;
+    background: #FFFFFF; border: 1px solid #D5DCE2; border-radius: 4px; padding: .5rem .7rem; margin: 0;}}
 .flujo {{font-family: ui-monospace, Menlo, monospace; font-size: .85rem; background: #F0F3F5; border-radius: 4px;
     padding: .6rem .8rem; color: #3E4C59; line-height: 1.6;}}
 </style>
@@ -87,7 +89,7 @@ st.write("")
 # --------------------------------------------------------------------------- barra lateral: estado de la API
 with st.sidebar:
     st.subheader("Servicio de inferencia")
-    st.code(API_URL, language=None)
+    st.markdown(f'<p class="url-api">{API_URL}</p>', unsafe_allow_html=True)
     with st.spinner("Conectando con la API… si estaba dormida puede tardar hasta un minuto."):
         salud, error = consultar("/salud")
     if error:
