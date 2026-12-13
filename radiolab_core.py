@@ -5,6 +5,7 @@ Contrato de inferencia (el mismo del notebook de la clase 8):
   entrada        → una imagen (PNG, JPG, JPEG, BMP o WEBP)
   procesamiento  → RGB · recorte centrado a 224×224 (ImageOps.fit, LANCZOS) · píxeles a [-1, 1]
   modelo         → Keras 2 .h5 exportado por Teachable Machine o reentrenado en Colab (se abre con tf_keras)
+                   o su versión liviana .tflite (sesión 9), que se abre con LiteRT y no necesita TensorFlow
   salida         → clase, confianza, probabilidades de las 4 clases y versión usada
 
 Prototipo educativo: NO es un dispositivo médico ni un diagnóstico.
@@ -72,6 +73,32 @@ def cargar_modelo(ruta_h5: str):
 
     return tf.keras.models.load_model(ruta_h5, compile=False,
                                       custom_objects={"DepthwiseConv2D": DepthwiseConv2DCompat})
+
+
+class ModeloTFLite:
+    """Envuelve un modelo .tflite para usarlo igual que uno de Keras: modelo.predict(x).
+    LiteRT (ai-edge-litert) pesa unos pocos MB y usa ~50 MB de RAM; TensorFlow completo usa ~700 MB.
+    Por eso es la opción para servidores pequeños como el plan gratuito de Render."""
+
+    def __init__(self, ruta_tflite: str):
+        from ai_edge_litert.interpreter import Interpreter
+        self.interprete = Interpreter(model_path=ruta_tflite)
+        self.interprete.allocate_tensors()
+        self.entrada = self.interprete.get_input_details()[0]
+        self.salida = self.interprete.get_output_details()[0]
+
+    def predict(self, x, verbose=0):  # noqa: ARG002 · misma firma que Keras
+        x = np.asarray(x, dtype=np.float32)
+        filas = []
+        for i in range(len(x)):  # el modelo .tflite recibe una imagen a la vez
+            self.interprete.set_tensor(self.entrada["index"], x[i:i + 1])
+            self.interprete.invoke()
+            filas.append(self.interprete.get_tensor(self.salida["index"])[0].copy())
+        return np.stack(filas)
+
+
+def cargar_modelo_tflite(ruta_tflite: str) -> ModeloTFLite:
+    return ModeloTFLite(ruta_tflite)
 
 
 def preparar(imagen: Image.Image) -> np.ndarray:
