@@ -20,31 +20,61 @@ import pandas as pd
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="RadioLab · cliente", page_icon="static/favicon.png", layout="wide")
+st.set_page_config(page_title="RadioLab", page_icon="static/favicon.png", layout="wide")
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 ESPERA = 90  # segundos. En el plan gratuito, una API dormida tarda hasta ~1 minuto en despertar.
 
-TINTA, PELICULA, LAPIZ, ACERO, LADRILLO = "#1E2A35", "#142230", "#D9A21B", "#A9B7C4", "#B4432E"
+# Paleta oscura tipo sala de radiología. Cambia estos valores para cambiar el aspecto de la app.
+FONDO, PANEL, BORDE = "#0B1117", "#131C26", "#243243"           # fondo, tarjetas y bordes
+TINTA, TENUE = "#E6EDF3", "#8FA3B5"                               # texto principal y secundario
+PELICULA, LAPIZ, ACERO, LADRILLO = "#000000", "#22D3EE", "#3B5874", "#F2795B"  # visor, acento, barras, alerta
 UMBRAL_DUDA = 0.60
 
 st.markdown(f"""
 <style>
+/* ---- base oscura (solo esta app; .streamlit/config.toml queda igual para app.py) ---- */
+.stApp {{background: radial-gradient(circle at 70% -10%, #13263A 0%, {FONDO} 55%); color: {TINTA};}}
+[data-testid="stHeader"] {{background: transparent;}}
+.stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3,
+.stApp [data-testid="stWidgetLabel"] p, .stApp small {{color: {TINTA};}}
+[data-testid="stSidebar"] {{background: {PANEL}; border-right: 1px solid {BORDE};}}
+[data-testid="stSidebar"] a {{color: {LAPIZ};}}
+.stApp [data-testid="stBaseButton-secondary"] {{background: {PANEL}; color: {TINTA}; border: 1px solid {BORDE}; border-radius: 8px;}}
+.stApp [data-testid="stBaseButton-secondary"]:hover {{border-color: {LAPIZ}; color: {LAPIZ};}}
+[data-testid="stFileUploaderDropzone"] {{background: {PANEL}; border: 1px dashed {LAPIZ}66; border-radius: 12px;}}
+[data-testid="stFileUploaderDropzone"] span, [data-testid="stFileUploaderDropzone"] small {{color: {TENUE};}}
+[data-testid="stAlertContainer"] {{background: {PANEL}; border: 1px solid {BORDE}; border-left: 4px solid {LAPIZ}; border-radius: 10px;}}
+[data-testid="stAlertContainer"] p {{color: {TINTA};}}
+[data-testid="stMetric"] {{background: {PANEL}; border: 1px solid {BORDE}; border-radius: 12px; padding: .6rem .75rem;}}
+[data-testid="stMetricLabel"] p {{color: {TENUE}; font-size: .8rem;}}
+[data-testid="stMetricValue"] {{color: {LAPIZ}; font-size: 1.7rem;}}
+[data-testid="stExpander"] details {{background: {PANEL}; border: 1px solid {BORDE}; border-radius: 12px;}}
+[data-testid="stRadioOption"] > div > div:first-child {{background: {FONDO}; border: 1px solid {TENUE};}}
+[data-testid="stRadioOption"][data-selected="true"] > div > div:first-child {{background: {LAPIZ}; border-color: {LAPIZ};}}
+[data-testid="stCheckbox"] label > div:first-of-type {{background: {BORDE};}}
+[data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type {{background: {LAPIZ};}}
+[data-testid="stFileChip"] {{background: {FONDO}; border: 1px solid {BORDE}; color: {TINTA};}}
+[data-testid="stFileChip"] * {{color: {TINTA};}}
+
+/* ---- piezas propias de RadioLab ---- */
 .block-container {{max-width: 1180px; padding-top: 2.2rem;}}
-.cabecera h1 {{font-size: 2.6rem; font-weight: 700; margin: 0 0 .25rem 0; padding: 0;}}
-.cabecera p {{font-size: 1.05rem; max-width: 64ch; color: #3E4C59; margin: 0;}}
+.cabecera h1 {{font-size: 2.6rem; font-weight: 700; margin: 0 0 .25rem 0; padding: 0; letter-spacing: -.01em;}}
+.cabecera h1 .acento {{color: {LAPIZ};}}
+.cabecera p {{font-size: 1.05rem; max-width: 64ch; color: {TENUE}; margin: 0;}}
 .cabecera p strong {{color: {TINTA};}}
-[class*="st-key-visor"] {{background: {PELICULA}; border-radius: 6px; padding: 1.1rem; display: flex; justify-content: center;}}
-[class*="st-key-visor"] [data-testid="stCaptionContainer"] {{color: #9FB0C0;}}
-[data-testid="stMarkdownContainer"] p.lectura-version {{color: #5B6876; margin: 0;}}
+[class*="st-key-visor"] {{background: {PELICULA}; border: 1px solid {BORDE}; border-radius: 14px; padding: 1.1rem;
+    display: flex; justify-content: center; box-shadow: 0 0 0 1px #000, 0 18px 40px -12px {LAPIZ}33;}}
+[class*="st-key-visor"] [data-testid="stCaptionContainer"] p {{color: {TENUE};}}
+[data-testid="stMarkdownContainer"] p.lectura-version {{color: {TENUE}; margin: 0; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem;}}
 [data-testid="stMarkdownContainer"] p.lectura-clase {{font-size: 2.4rem; font-weight: 700; line-height: 1.1; margin: .15rem 0 .5rem 0;
     border-bottom: 4px solid {LAPIZ}; display: inline-block; padding-bottom: .1rem;}}
 [data-testid="stMarkdownContainer"] p.lectura-dato {{margin: 0 0 .2rem 0;}}
 [data-testid="stMarkdownContainer"] p.duda {{color: {LADRILLO}; font-weight: 700;}}
 [data-testid="stMarkdownContainer"] p.url-api {{font-family: ui-monospace, Menlo, monospace; font-size: .85rem; word-break: break-all;
-    background: #FFFFFF; border: 1px solid #D5DCE2; border-radius: 4px; padding: .5rem .7rem; margin: 0;}}
-.flujo {{font-family: ui-monospace, Menlo, monospace; font-size: .85rem; background: #F0F3F5; border-radius: 4px;
-    padding: .6rem .8rem; color: #3E4C59; line-height: 1.6;}}
+    background: {FONDO}; color: {LAPIZ}; border: 1px solid {BORDE}; border-radius: 8px; padding: .5rem .7rem; margin: 0;}}
+.flujo {{font-family: ui-monospace, Menlo, monospace; font-size: .85rem; background: {FONDO}; border: 1px solid {BORDE};
+    border-radius: 8px; padding: .6rem .8rem; color: {TENUE}; line-height: 1.6;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -72,49 +102,71 @@ def grafico(probabilidades: dict, clase: str):
     barras = base.mark_bar(height=14).encode(x=alt.X("p:Q", scale=alt.Scale(domain=[0, 1]), axis=None),
                                              color=alt.condition("datum.leida", alt.value(LAPIZ), alt.value(ACERO)))
     texto = base.mark_text(align="left", dx=6, fontSize=13, color=TINTA).encode(x="p:Q", text="texto:N")
-    return (barras + texto).properties(height=150).configure_view(stroke=None).configure_axis(
+    return (barras + texto).properties(height=150, background="transparent").configure_view(stroke=None).configure_axis(
         labelFontSize=13, labelColor=TINTA)
 
 
+# --------------------------------------------------------------------------- modo técnico
+# Apagado: la app muestra solo lo que necesita quien la usa.
+# Encendido: aparecen la URL de la API, el flujo, la versión del modelo, los tiempos y el JSON (para la clase).
+# También se puede abrir encendido con ?tecnico=1 al final de la URL de la app.
+with st.sidebar:
+    tecnico = st.toggle("Modo técnico", value=st.query_params.get("tecnico") == "1",
+                        help="Muestra cómo la app habla con la API: URL, versión del modelo, tiempos y respuesta JSON.")
+
 # --------------------------------------------------------------------------- cabecera
-st.markdown("""
+if tecnico:
+    titulo = 'Radio<span class="acento">Lab</span> · cliente'
+    intro = ("Esta app no tiene el modelo: envía tu radiografía a un <strong>servicio de inferencia</strong> en internet "
+             "y muestra lo que responde.")
+else:
+    titulo = 'Radio<span class="acento">Lab</span>'
+    intro = "Sube una radiografía de tórax y la IA te muestra qué patrón reconoce y con cuánta confianza."
+st.markdown(f"""
 <div class="cabecera">
-  <h1>RadioLab · cliente</h1>
-  <p>Esta app no tiene el modelo: envía tu radiografía a un <strong>servicio de inferencia</strong> en internet
-  y muestra lo que responde. <strong>Es un ejercicio de clase: no sirve para diagnosticar a nadie.</strong></p>
+  <h1>{titulo}</h1>
+  <p>{intro} <strong>Es un ejercicio de clase: no sirve para diagnosticar a nadie.</strong></p>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
 
 # --------------------------------------------------------------------------- barra lateral: estado de la API
 with st.sidebar:
-    st.subheader("Servicio de inferencia")
-    st.markdown(f'<p class="url-api">{API_URL}</p>', unsafe_allow_html=True)
-    with st.spinner("Conectando con la API… si estaba dormida puede tardar hasta un minuto."):
+    if tecnico:
+        st.subheader("Servicio de inferencia")
+        st.markdown(f'<p class="url-api">{API_URL}</p>', unsafe_allow_html=True)
+    with st.spinner("Conectando… la primera vez puede tardar hasta un minuto."):
         salud, error = consultar("/salud")
     if error:
-        st.error("No hay conexión con la API.")
-        st.caption(f"Detalle: {error}")
-        st.markdown("Revisa que la variable de entorno **API_URL** tenga la dirección de tu API "
-                    "y que el servicio esté activo en Render.")
+        if tecnico:
+            st.error("No hay conexión con la API.")
+            st.caption(f"Detalle: {error}")
+            st.markdown("Revisa que la variable de entorno **API_URL** tenga la dirección de tu API "
+                        "y que el servicio esté activo en Render.")
+        else:
+            st.error("El servicio no está disponible en este momento. Intenta de nuevo en un minuto.")
         if st.button("Reintentar"):
             st.cache_data.clear()
             st.rerun()
         st.stop()
-    st.success("API conectada")
     datos_versiones, _ = consultar("/versiones")
     opciones = [v["version"] for v in (datos_versiones or {}).get("versiones", [])] or ["v1"]
     por_defecto = (datos_versiones or {}).get("por_defecto") or opciones[0]
-    version = st.radio("Versión del modelo", opciones, index=opciones.index(por_defecto) if por_defecto in opciones else 0,
-                       format_func=lambda v: f"{v} (por defecto)" if v == por_defecto else v)
-    st.markdown(f"[Abrir la documentación de la API]({API_URL}/docs)")
-    st.markdown(f'<div class="flujo">Tú → esta app<br>→ POST {API_URL.split("//")[-1]}/predecir<br>'
-                f'→ modelo {version}<br>→ JSON → esta app</div>', unsafe_allow_html=True)
+    version = por_defecto if por_defecto in opciones else opciones[0]
+    if tecnico:
+        st.success("API conectada")
+        version = st.radio("Versión del modelo", opciones, index=opciones.index(version),
+                           format_func=lambda v: f"{v} (por defecto)" if v == por_defecto else v)
+        st.markdown(f"[Abrir la documentación de la API]({API_URL}/docs)")
+        st.markdown(f'<div class="flujo">Tú → esta app<br>→ POST {API_URL.split("//")[-1]}/predecir<br>'
+                    f'→ modelo {version}<br>→ JSON → esta app</div>', unsafe_allow_html=True)
+    else:
+        st.success("Servicio listo")
 
 # --------------------------------------------------------------------------- lectura
 archivo = st.file_uploader("Radiografía de tórax (PNG o JPG)", type=["png", "jpg", "jpeg", "bmp", "webp"])
 if archivo is None:
-    st.info("Sube una radiografía para enviarla a la API.")
+    st.info("Sube una radiografía para enviarla a la API." if tecnico else "Sube una radiografía para analizarla.")
     st.stop()
 
 izq, der = st.columns([5, 4], gap="large")
@@ -124,36 +176,41 @@ with izq:
 
 with der:
     t0 = time.perf_counter()
-    with st.spinner("Enviando la imagen a la API…"):
+    with st.spinner("Enviando la imagen a la API…" if tecnico else "Analizando la radiografía…"):
         try:
             respuesta = requests.post(f"{API_URL}/predecir", params={"version": version},
                                       files={"archivo": (archivo.name, archivo.getvalue(), archivo.type)},
                                       timeout=ESPERA)
         except requests.exceptions.Timeout:
-            st.error(f"La API no respondió en {ESPERA} segundos. Intenta de nuevo: quizá se estaba despertando.")
+            st.error(f"La API no respondió en {ESPERA} segundos. Intenta de nuevo: quizá se estaba despertando."
+                     if tecnico else "El servicio tardó demasiado en responder. Intenta de nuevo.")
             st.stop()
         except requests.exceptions.RequestException as e:
-            st.error(f"No se pudo hablar con la API: {e}")
+            st.error(f"No se pudo hablar con la API: {e}" if tecnico else "No se pudo analizar la imagen. Intenta de nuevo.")
             st.stop()
     ida_y_vuelta = (time.perf_counter() - t0) * 1000
 
     if respuesta.status_code != 200:
         detalle = respuesta.json().get("detail") if "json" in respuesta.headers.get("content-type", "") else respuesta.text
-        st.error(f"La API respondió con el código {respuesta.status_code}: {detalle}")
+        st.error(f"La API respondió con el código {respuesta.status_code}: {detalle}" if tecnico
+                 else f"No se pudo analizar la imagen: {detalle}" if respuesta.status_code < 500
+                 else "El servicio tuvo un problema al analizar la imagen. Intenta de nuevo más tarde.")
         st.stop()
 
     r = respuesta.json()
-    st.markdown(f'<p class="lectura-version">La API leyó con la versión {r["version"]}</p>'
+    encabezado = f"La API leyó con la versión {r['version']}" if tecnico else "Resultado"
+    st.markdown(f'<p class="lectura-version">{encabezado}</p>'
                 f'<p class="lectura-clase">{r["clase"]}</p>'
                 f'<p class="lectura-dato">Confianza: {pct(r["confianza"])}</p>', unsafe_allow_html=True)
     if r["confianza"] < UMBRAL_DUDA:
         st.markdown(f'<p class="duda">Confianza menor a {pct(UMBRAL_DUDA)}: el modelo duda.</p>', unsafe_allow_html=True)
     st.altair_chart(grafico(r["probabilidades"], r["clase"]), theme=None, width="stretch")
 
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Código HTTP", respuesta.status_code)
-    c2.metric("Modelo", f"{r['tiempo_ms']:.0f} ms")
-    c3.metric("Ida y vuelta", f"{ida_y_vuelta:.0f} ms", help="Lo que tardó todo: subir la imagen por internet, "
-              "que la API la lea y que vuelva la respuesta. La diferencia con el tiempo del modelo es la red.")
-    with st.expander("Respuesta de la API en JSON"):
-        st.json(r)
+    if tecnico:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Código HTTP", respuesta.status_code)
+        c2.metric("Modelo", f"{r['tiempo_ms']:.0f} ms")
+        c3.metric("Ida y vuelta", f"{ida_y_vuelta:.0f} ms", help="Lo que tardó todo: subir la imagen por internet, "
+                  "que la API la lea y que vuelva la respuesta. La diferencia con el tiempo del modelo es la red.")
+        with st.expander("Respuesta de la API en JSON"):
+            st.json(r)
